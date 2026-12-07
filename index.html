@@ -85,6 +85,34 @@
     opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;line-height:1.7;max-width:86vw}
   .shot-tip.on{opacity:1}
 
+
+  .share-btn{position:fixed;z-index:6;right:max(16px, env(safe-area-inset-right));top:max(16px, env(safe-area-inset-top));
+    width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:16px;color:#ffe6b6;cursor:pointer;font-family:inherit;
+    background:rgba(255,178,74,.08);border:1px solid rgba(255,190,110,.3);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .2s,background .3s}
+  .share-btn:hover{transform:scale(1.06);background:rgba(255,178,74,.16)}
+
+  .share{position:fixed;inset:0;z-index:14;display:flex;align-items:flex-end;justify-content:center;
+    background:rgba(3,6,12,.8);opacity:0;pointer-events:none;transition:opacity .28s}
+  .share.on{opacity:1;pointer-events:auto}
+  .share .sheet{position:relative;width:min(560px,94vw);margin-bottom:max(14px, env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,#161c28,#0b1017);border:1px solid rgba(255,190,110,.22);
+    border-radius:22px;padding:18px 18px 22px;box-shadow:0 -12px 60px rgba(0,0,0,.75);
+    transform:translateY(18px);transition:transform .3s cubic-bezier(.2,.8,.3,1);max-height:96vh;overflow:auto}
+  .share.on .sheet{transform:translateY(0)}
+  .share h3{font-size:13px;font-weight:400;letter-spacing:.2em;color:rgba(246,234,208,.62);text-align:center;margin-bottom:14px}
+  .share img{width:100%;max-height:44vh;object-fit:contain;border-radius:12px;display:block;
+    margin:0 auto 12px;box-shadow:0 14px 44px rgba(0,0,0,.65);background:#0a0e16}
+  .share .hint{font-size:11px;line-height:1.8;letter-spacing:.06em;color:rgba(246,234,208,.36);text-align:center;margin-bottom:14px}
+  .share .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .share .acts .btn{padding:13px 6px;justify-content:center;font-size:13px}
+  .share .acts .full{grid-column:1 / -1}
+  .share .close{position:absolute;right:12px;top:10px;width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;color:rgba(246,234,208,.5);font-size:18px;
+    cursor:pointer;background:none;border:none;font-family:inherit}
+  .share .close:hover{color:#ffe6b6}
+
   #veil{position:fixed;inset:0;z-index:12;background:#05070e;display:flex;align-items:center;justify-content:center;
     transition:opacity 1s ease}
   #veil.gone{opacity:0;pointer-events:none}
@@ -125,6 +153,20 @@
 <div class="countdown" id="cd"></div>
 <div class="flash" id="flash"></div>
 <div class="shot-tip" id="shotTip"></div>
+<button class="share-btn" id="sharePage" type="button" title="分享这个页面">↗</button>
+<div class="share" id="shareSheet">
+  <div class="sheet">
+    <button class="close" id="shareClose" type="button">✕</button>
+    <h3>贺卡做好了</h3>
+    <img id="shareImg" alt="贺卡预览" />
+    <div class="hint" id="shareHint">点「分享」可直接发微信/相册；微信里打不开分享面板时，长按上面的图片保存</div>
+    <div class="acts">
+      <button class="btn primary" id="shShare" type="button"><span class="ico">↗</span>分享</button>
+      <button class="btn" id="shSave" type="button"><span class="ico">↓</span>保存图片</button>
+      <button class="btn full" id="shLink" type="button"><span class="ico">⧉</span>复制页面链接</button>
+    </div>
+  </div>
+</div>
 <div id="veil"><div class="inner"><i class="dot"></i><i class="dot"></i><i class="dot"></i></div></div>
 
 <script type="importmap">
@@ -159,6 +201,11 @@ if (!hasWebGL()) {
     '<p>浏览器好像关掉了 3D 渲染<br>请在设置里打开「硬件加速」，或换最新版 Chrome / Edge / Safari</p></div>');
   throw new Error('no webgl');
 }
+
+const PAGE_URL = 'https://lzh2004-cll.github.io/christmas-tree/';
+const QR_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADGCAIAAAAG+WgKAAADzklEQVR42u3dy26rMBQF0FLx/7+czjuyjs4LstbwqjdAsmVry4Cvn1Gfz+ffv1zXlfK/6j45dl1Zsq60zu8PiBQihUiBSLHEPdtWstpTZ+s5OVZdA80657rf1CiFiQ+RQqRApNjc+DqbWl3v6FytO/mbzn43+5sapTDxIVKIFIgUz2p8nerWwmJrc7HPyTqfzg5olEKkECkQKUQKja9abLUua8Vq9r7TJ/Y7oxQihUghUiBSPL3xdTaR2LFi91XG+l1WK3zrk31GKUQKkUKkQKTY3Phm3/SYtfIVWyuc/ZuTXhb7nM7f1CiFSCFSiBSIFGtc77iTsPOuznd8Y0YpRAqRApFCpPiGxhdrNJ1rRnW9bNseClnrd53XbpTCxIdIIVIgUix21/W7zuaY1VayelDdvaCdfTN2LKMUJj5ECpECkWKNYOHq3IFudi/1rIbVuWNg3bGMUpj4ECkQKUSKb2h8WT2o8MKW3fnZ2UnrOvvJ+RilMPEhUogUiBSbG1/WGlZnl6x7W2bsWFmf09nvsn5loxQmPkQKkQKRYo17294HdTp3TKhrYZ17Q8TO2SiFiQ+RQqRApFjjynqWrbP1nDTQ2LHq1u9mv43O38sohYkPkUKkQKRY4+5sInX7ic+e4ewu7XXfRqxdGqUw8SFSiBSIFGscPce3/4mzrK5U13a37ZpXd6VGKUx8iBQiBSLFGvfsc2GdHadur72sPjW7nph1pUYpTHyIFCIFIsUaV+ea0ban7bI6zqzOtUK7M2DiQ6RApBApnt74shrWtreg1LWezm9s/1tSjVKIFCKFSIFIscad9UGxuwTr3rgSO+esux+zniKcbbuxb8MohYkPkUKkQKTY0/g6d2rL6kqxtlJ3H+P+N4VmtV27M2DiQ6RApBApHuXoXZ1ZfaGu49R10pNr36ZudwZrfJj4ECkQKUSK9zW+zifgYi1j2/tn6npZ5zOVsW/eKIWJD5FCpECk2Nz4tvWgzmfZsrpSZ+fKYj8+THyIFIgUIsX7Gl/dHYDBEypb0dv2HN/+BmqNDxMfIgUihUjxcPfsU2l1fTPrDTB1u73XrfHNvhPVKIWJD5FCpECkWCP45pbgwUb3idvWZLc9D5h1dKMUJj5ECpECkWKNo/34Zt+N+dbd3ut69GxzNEph4kOkECkQKZ7V+N5qdgf22f0s6nq0UQoTHyKFSIFIofHlNppYW6lrT51rfJ2rmfbjw8SHSIFIIVK8r/HNvs9z29syO48VM/sspFEKkUKkECkQKdYYfk1KZ5v7nqvIul/UKIWJD5ECkUKkeLg/7H/dftYcmDMAAAAASUVORK5CYII=';
+const QR_IMG = new Image();
+QR_IMG.src = QR_DATA;
 
 /* ============ 基础 ============ */
 const isMobile = matchMedia('(max-width: 760px)').matches;
@@ -1239,28 +1286,112 @@ function exportCard() {
   g.fillText(`${d.getFullYear()} · 我们的圣诞树`, W / 2, 205);
 
   g.fillStyle = 'rgba(246,234,208,.42)';
-  g.font = '24px -apple-system, "PingFang SC", sans-serif';
-  g.fillText(`${n} 张照片 · 相册里的这一年`, W / 2, 1372);
+  g.font = '23px -apple-system, "PingFang SC", sans-serif';
+  g.textAlign = 'left';
+  g.fillText(`${n} 张照片 · 相册里的这一年`, 96, 1330);
+  g.fillText('你的也能挂一棵', 96, 1370);
 
   g.strokeStyle = 'rgba(255,205,140,.3)';
   g.lineWidth = 3;
   g.strokeRect(26, 26, W - 52, H - 52);
 
+  /* ---- 二维码：最后画，保证对比度 ---- */
+  if (QR_IMG.complete && QR_IMG.naturalWidth) {
+    const qs = 130, qx = 1014 - qs, qy = 1392 - qs;
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 20; g.shadowOffsetY = 8;
+    g.fillStyle = '#fff';
+    rr(g, qx, qy, qs, qs, 14); g.fill();
+    g.restore();
+    g.drawImage(QR_IMG, qx + 11, qy + 11, qs - 22, qs - 22);
+    g.fillStyle = 'rgba(246,234,208,.55)';
+    g.font = '21px -apple-system, "PingFang SC", sans-serif';
+    g.textAlign = 'center';
+    g.fillText('扫码做一棵', qx + qs / 2, qy - 12);
+  }
+
   c.toBlob((blob) => {
     if (!blob) { toast('导出失败，换浏览器试试'); return; }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `christmas-card-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    tip('贺卡已生成 · 手机端若没弹保存，长按图片或去「相册/下载」里找');
+    openShareSheet(blob);
   }, 'image/png');
 }
 
 shotBtn.addEventListener('click', takeShot);
+
+/* ============ 分享 ============ */
+const shareSheet = document.getElementById('shareSheet');
+const shareImg = document.getElementById('shareImg');
+const shareHint = document.getElementById('shareHint');
+let cardBlob = null, cardURL = null, cardFile = null;
+
+function openShareSheet(blob) {
+  cardBlob = blob;
+  if (cardURL) URL.revokeObjectURL(cardURL);
+  cardURL = URL.createObjectURL(blob);
+  shareImg.src = cardURL;
+  cardFile = new File([blob], `christmas-card-${Date.now()}.png`, { type: 'image/png' });
+  const canFiles = !!(navigator.canShare && navigator.canShare({ files: [cardFile] }));
+  shareHint.textContent = canFiles
+    ? '点「分享」可直接发微信 / 相册，也可以先保存再自己发'
+    : '这个浏览器不支持直接分享：长按上面的图片保存，或点「保存图片」';
+  shareSheet.classList.add('on');
+}
+function closeShareSheet() { shareSheet.classList.remove('on'); }
+
+document.getElementById('shareClose').addEventListener('click', closeShareSheet);
+shareSheet.addEventListener('click', (e) => { if (e.target === shareSheet) closeShareSheet(); });
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(PAGE_URL);
+    toast('链接已复制，去粘贴吧');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = PAGE_URL;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('链接已复制，去粘贴吧'); }
+    catch (_) { toast(PAGE_URL, 4000); }
+    ta.remove();
+  }
+}
+
+async function shareCard() {
+  try {
+    if (cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
+      await navigator.share({ files: [cardFile], title: '我的圣诞树', text: '我的照片圣诞树，来挂一张你的 🎄' });
+      return;
+    }
+    if (navigator.share) {
+      await navigator.share({ title: '照片圣诞树', text: '把我的照片挂成一棵圣诞树', url: PAGE_URL });
+      return;
+    }
+    copyLink();
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    copyLink();
+  }
+}
+
+function saveCard() {
+  if (!cardURL) return;
+  const a = document.createElement('a');
+  a.href = cardURL;
+  a.download = `christmas-card-${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('已保存，去相册/下载里找');
+}
+
+document.getElementById('shShare').addEventListener('click', shareCard);
+document.getElementById('shSave').addEventListener('click', saveCard);
+document.getElementById('shLink').addEventListener('click', copyLink);
+
+document.getElementById('sharePage').addEventListener('click', async () => {
+  try {
+    if (navigator.share) await navigator.share({ title: '照片圣诞树', text: '把我的照片挂成一棵圣诞树', url: PAGE_URL });
+    else copyLink();
+  } catch (e) { /* 用户取消 */ }
+});
 
 /* ============ 后期 ============ */
 const composer = new EffectComposer(renderer);
