@@ -157,6 +157,24 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+/* ================= WebGL 兜底 ================= */
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch (e) { return false; }
+}
+if (!hasWebGL()) {
+  document.getElementById('veil').classList.add('gone');
+  document.querySelector('.empty').classList.add('gone');
+  document.querySelector('.bar').style.display = 'none';
+  document.getElementById('count').textContent = '';
+  document.body.insertAdjacentHTML('beforeend',
+    '<div class="empty" style="opacity:1"><h2>这棵树需要 WebGL</h2>' +
+    '<p>浏览器好像关掉了 3D 渲染<br>请在设置里打开「硬件加速」，或换最新版 Chrome / Edge / Safari 再打开</p></div>');
+  throw new Error('WebGL unsupported');
+}
+
 /* ================= 环境 ================= */
 const app = document.getElementById('app');
 const isMobile = matchMedia('(max-width: 700px)').matches;
